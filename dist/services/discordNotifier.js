@@ -9,14 +9,14 @@ const constants_1 = require("../utils/constants");
 class DiscordNotifier {
     async sendToDiscord(article, feedName, webhook) {
         const embed = {
-            title: article.title,
+            title: article.title?.slice(0, constants_1.EMBED_TITLE_MAX),
             url: article.link,
-            description: article.contentSnippet || article.summary || "",
+            description: (article.contentSnippet || article.summary || "").slice(0, constants_1.EMBED_DESCRIPTION_MAX),
             color: constants_1.DISCORD_EMBED_COLOR,
             author: {
                 name: feedName,
             },
-            timestamp: article.pubDate || article.isoDate,
+            timestamp: article.isoDate || article.pubDate,
             footer: {
                 text: constants_1.FOOTER_TEXT,
             },
@@ -27,9 +27,11 @@ class DiscordNotifier {
         try {
             await axios_1.default.post(webhook, payload);
             console.log(`✅ Discord通知送信成功: ${article.title}`);
+            return true;
         }
         catch (error) {
             console.error(`❌ Discord通知送信失敗: ${error.message}`);
+            return axios_1.default.isAxiosError(error) && error.response?.status === 400;
         }
     }
 }

@@ -23,16 +23,15 @@ async function main() {
     const discordNotifier = new discordNotifier_1.DiscordNotifier();
     const rssParser = new rssParser_1.RSSParser(cacheManager, discordNotifier);
     for (const feed of feeds_1.RSS_FEEDS) {
-        if (!feed.webhook) {
-            console.error(`❌ ${feed.name}のWebhook URLが設定されていません`);
-            continue;
-        }
         await rssParser.checkRSSFeed(feed);
         await (0, helpers_1.sleep)(constants_1.FEED_CHECK_DELAY);
     }
     console.log("✅ すべてのRSSフィードのチェックが完了しました");
 }
 if (require.main === module) {
-    main().catch(console.error);
+    main().catch(error => {
+        console.error(error);
+        process.exitCode = 1;
+    });
 }
 //# sourceMappingURL=index.js.map

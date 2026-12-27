@@ -5,6 +5,11 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.RSSParser = void 0;
 const rss_parser_1 = __importDefault(require("rss-parser"));
+const constants_1 = require("../utils/constants");
+const helpers_1 = require("../utils/helpers");
+function publishedAt(article) {
+    return new Date(article.isoDate || article.pubDate || 0);
+}
 class RSSParser {
     constructor(cacheManager, discordNotifier) {
         this.cacheManager = cacheManager;
@@ -12,42 +17,33 @@ class RSSParser {
         this.parser = new rss_parser_1.default();
     }
     async checkRSSFeed(feed) {
+        if (!feed.webhook) {
+            console.error(`❌ ${feed.name}のWebhook URLが設定されていません`);
+            return;
+        }
         console.log(`🔍 RSSフィードをチェック中: ${feed.name}`);
         try {
             const rssFeed = await this.parser.parseURL(feed.url);
             const lastCheck = this.cacheManager.loadLastCheck();
             const lastCheckDate = lastCheck[feed.url];
-            const lastCheckTime = lastCheckDate
-                ? new Date(lastCheckDate)
-                : new Date(0);
-            const newArticles = [];
-            for (const item of rssFeed.items) {
-                const dateString = item.pubDate || item.isoDate;
-                if (dateString) {
-                    const pubDate = new Date(dateString);
-                    if (pubDate > lastCheckTime) {
-                        newArticles.push(item);
-                    }
-                }
-            }
-            if (newArticles.length > 0) {
-                console.log(`📰 新しい記事が ${newArticles.length} 件見つかりました`);
-                newArticles.sort((a, b) => {
-                    const dateStringA = a.pubDate || a.isoDate;
-                    const dateStringB = b.pubDate || b.isoDate;
-                    const dateA = dateStringA ? new Date(dateStringA) : new Date(0);
-                    const dateB = dateStringB ? new Date(dateStringB) : new Date(0);
-                    return dateB.getTime() - dateA.getTime();
-                });
-                const latestArticle = newArticles[0];
-                if (feed.webhook && latestArticle) {
-                    await this.discordNotifier.sendToDiscord(latestArticle, feed.name, feed.webhook);
-                }
-                lastCheck[feed.url] = new Date().toISOString();
-                this.cacheManager.saveLastCheck(lastCheck);
-            }
-            else {
+            const lastCheckTime = new Date(lastCheckDate ?? 0);
+            let newArticles = rssFeed.items
+                .filter(item => publishedAt(item) > lastCheckTime)
+                .sort((a, b) => publishedAt(a).getTime() - publishedAt(b).getTime());
+            if (!lastCheckDate)
+                newArticles = newArticles.slice(-1);
+            if (newArticles.length === 0) {
                 console.log("📝 新しい記事はありませんでした");
+                return;
+            }
+            console.log(`📰 新しい記事が ${newArticles.length} 件見つかりました`);
+            for (const article of newArticles) {
+                const sent = await this.discordNotifier.sendToDiscord(article, feed.name, feed.webhook);
+                if (!sent)
+                    break;
+                lastCheck[feed.url] = publishedAt(article).toISOString();
+                this.cacheManager.saveLastCheck(lastCheck);
+                await (0, helpers_1.sleep)(constants_1.RATE_LIMIT_DELAY);
             }
         }
         catch (error) {
