@@ -4,7 +4,7 @@ TypeScript製のDiscord RSS通知Bot。GitHub ActionsとDiscord Webhookを使用
 
 ## 機能
 
-- **13個のRSSフィード**を3つのカテゴリで監視
+- **15個のRSSフィード**を3つのカテゴリで監視
 - **型安全なTypeScript**実装
 - **複数チャンネル対応**（カンファレンス、技術情報、マネジメント）
 - **GitHub Actionsによる定期実行**（毎時）
@@ -28,6 +28,7 @@ TypeScript製のDiscord RSS通知Bot。GitHub ActionsとDiscord Webhookを使用
 - yoshiko (Zenn)
 - uhyo (Zenn)
 - catnose (sizu.me)
+- Jxck Blog
 
 ### 👔 マネジメント関連 (DISCORD_MANAGEMENT_WEBHOOK_URL)
 - konifar-zatsu
@@ -84,6 +85,9 @@ npm run build
 # 開発実行（ts-node）
 npm run dev
 
+# テスト
+npm test
+
 # 本番実行
 npm start
 
@@ -93,7 +97,7 @@ npm run clean
 
 ### フィード追加方法
 
-`src/index.ts`の`RSS_FEEDS`配列に追加：
+`src/config/feeds.ts`の`RSS_FEEDS`配列に追加：
 
 ```typescript
 {
@@ -122,7 +126,7 @@ npm run clean
 
 ### 通知フォーマットのカスタマイズ
 
-`src/index.ts`の`sendToDiscord`関数を編集：
+`src/services/discordNotifier.ts`の`sendToDiscord`関数を編集：
 
 ```typescript
 const embed: DiscordEmbed = {
@@ -131,7 +135,7 @@ const embed: DiscordEmbed = {
   description: article.contentSnippet || article.summary || "",
   color: 0x0099ff, // 色を変更
   author: { name: feedName },
-  timestamp: article.pubDate || article.isoDate,
+  timestamp: article.isoDate || article.pubDate,
   footer: { text: "RSS通知" }
 };
 ```
@@ -155,6 +159,7 @@ npm run build
 - GitHub Secretsの名前が正確か確認
 
 **GitHub Actionsが実行されない**
+- リポジトリに60日間更新がないと定期実行は自動停止される。Actionsタブの「Enable workflow」で再開
 - ワークフローファイルが`.github/workflows/`に正しく配置されているか確認
 - YAML構文エラーがないか確認
 

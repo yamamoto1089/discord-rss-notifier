@@ -6,6 +6,10 @@ on:
     - cron: "0 * * * *"
   workflow_dispatch:
 
+# 同時実行による重複通知を防ぐ
+concurrency:
+  group: rss-check
+
 jobs:
   check-rss:
     runs-on: ubuntu-latest
@@ -30,7 +34,8 @@ jobs:
         uses: actions/cache@v4
         with:
           path: last_check.json
-          key: rss-cache-${{ github.sha }}
+          # キャッシュは上書きできないため、実行ごとに新しいキーで保存する
+          key: rss-cache-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             rss-cache-
 

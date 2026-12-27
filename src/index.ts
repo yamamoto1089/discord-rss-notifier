@@ -22,10 +22,6 @@ async function main(): Promise<void> {
   const rssParser = new RSSParser(cacheManager, discordNotifier);
 
   for (const feed of RSS_FEEDS) {
-    if (!feed.webhook) {
-      console.error(`❌ ${feed.name}のWebhook URLが設定されていません`);
-      continue;
-    }
     await rssParser.checkRSSFeed(feed);
     await sleep(FEED_CHECK_DELAY);
   }
@@ -34,7 +30,10 @@ async function main(): Promise<void> {
 }
 
 if (require.main === module) {
-  main().catch(console.error);
+  main().catch(error => {
+    console.error(error);
+    process.exitCode = 1;
+  });
 }
 
 export { main, DiscordNotifier, RSSParser, CacheManager };
